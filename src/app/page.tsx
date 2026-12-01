@@ -22,6 +22,14 @@ export default async function Home() {
           <Link href="/" className="text-button">
             Try again
           </Link>
+          <p>
+            {/* A full reload clears the account header cached by the root layout. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a href="/?guest=1" className="text-button">
+              Continue as guest
+            </a>{' '}
+            to create and download a bill saved only in this browser.
+          </p>
         </div>
       )
     if (!data) redirect('/onboarding')

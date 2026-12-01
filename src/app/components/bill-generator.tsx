@@ -858,13 +858,22 @@ export default function BillGenerator({ userId }: { userId?: string }) {
           <div className="optional-account">
             <strong>Want invoice history and access across devices?</strong>
             <p>
-              <Link href="/auth/sign-up">Create an account</Link> or{' '}
-              <Link href="/login">sign in</Link>. You can keep generating bills
-              without one.
+              <Link href="/auth/sign-up" prefetch={false}>
+                Create an account
+              </Link>{' '}
+              or{' '}
+              <Link href="/login" prefetch={false}>
+                sign in
+              </Link>
+              . You can keep generating bills without one.
             </p>
           </div>
         ) : (
-          <Link className="text-button history-link" href="/history">
+          <Link
+            className="text-button history-link"
+            href="/history"
+            prefetch={Boolean(userId)}
+          >
             View invoice history <ArrowUpRight size={14} aria-hidden="true" />
           </Link>
         )}

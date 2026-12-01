@@ -8,17 +8,26 @@ export default async function Header() {
   return (
     <header className="site-header">
       <div className="header-inner">
-        <Link href="/" className="brand" aria-label="RentFlow home">
+        <Link
+          href="/"
+          prefetch={Boolean(user)}
+          className="brand"
+          aria-label="RentFlow home"
+        >
           <span className="brand-symbol">
             <Layers2 size={23} strokeWidth={1.8} aria-hidden="true" />
           </span>
           rentflow<span className="brand-dot">.</span>
         </Link>
         <nav aria-label="Main navigation">
-          <Link className="nav-current" href="/#invoice-editor">
+          <Link
+            className="nav-current"
+            href="/#invoice-editor"
+            prefetch={Boolean(user)}
+          >
             Invoice builder
           </Link>
-          <Link className="nav-help" href="/history">
+          <Link className="nav-help" href="/history" prefetch={Boolean(user)}>
             Invoice history <ArrowUpRight size={14} aria-hidden="true" />
           </Link>
           <span className="nav-divider" />
@@ -38,7 +47,9 @@ export default async function Header() {
               <SignOutForm />
             </div>
           ) : (
-            <Link href="/login">Sign in</Link>
+            <Link href="/login" prefetch={false}>
+              Sign in
+            </Link>
           )}
           <ModeToggle />
         </nav>

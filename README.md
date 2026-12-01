@@ -94,3 +94,15 @@ The workflow fixes the Supabase project, Vercel project, and Vercel team IDs to 
 Production releases are serialized and never canceled by newer pushes. They apply migrations only: hosted Auth configuration and SMTP must be managed separately. The workflow does not run the administrative browser tests against production. A failed Vercel build does not roll back database migrations; keep schema changes compatible with the currently deployed app. Do not manually cancel a release while it is migrating or deploying. If a run times out, inspect the linked Vercel deployment before rerunning it.
 
 See [Supabase CI deployment](https://supabase.com/docs/guides/deployment/managing-environments), [Vercel Git deployment controls](https://vercel.com/docs/project-configuration/git-configuration), and [Vercel deployment API](https://vercel.com/docs/rest-api/deployments/create-a-new-deployment).
+
+## Guest availability
+
+Guest invoice editing, browser draft storage, and PDF downloads work without Supabase. Authentication checks time out after two seconds per stage so an unavailable Auth service falls back to guest mode. If authentication succeeds but account settings cannot load, choose **Continue as guest**, or open `/?guest=1` to skip account checks entirely. Guest mode preserves sign-in cookies and keeps browser drafts separate from cloud drafts; account APIs still require verified authentication.
+
+Run `npm run build` followed by `npm run test:outage` to verify desktop and mobile guest generation against a local simulated Supabase outage, including stalled requests and expired sessions. These tests do not contact the hosted project.
+
+## Daily Supabase keep-alive
+
+`.github/workflows/supabase-keep-alive.yml` runs a read-only `SELECT 1` against BillGenerator daily at 08:17 UTC. It also supports **Actions → Supabase keep-alive → Run workflow** for a manual check. It uses the repository's `SUPABASE_ACCESS_TOKEN` secret; grant that token **Database: Read only** for project `hcxglckmzvqwejgyyuec` in addition to its deployment permissions. It does not need the database password or a service-role key.
+
+The workflow becomes scheduled after it reaches the default branch. It retries transient failures and fails clearly if the token expires or lacks permission. Rotate the GitHub secret before the token expires. GitHub may delay scheduled jobs and disables schedules in public repositories after 60 days without repository activity; re-enable the workflow in Actions if that happens. Daily queries help reduce inactivity pauses but do not guarantee Supabase will keep a Free project active. See [Supabase project pausing](https://supabase.com/docs/guides/platform/free-project-pausing).

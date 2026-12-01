@@ -1,0 +1,62 @@
+name: Supabase keep-alive
+
+on:
+  schedule:
+    - cron: '17 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-keep-alive
+  cancel-in-progress: false
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Run a read-only database query
+        uses: actions/github-script@v7
+        env:
+          SUPABASE_PROJECT_ID: hcxglckmzvqwejgyyuec
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        with:
+          script: |
+            const token = process.env.SUPABASE_ACCESS_TOKEN
+            if (!token) throw new Error('Missing GitHub Actions secret: SUPABASE_ACCESS_TOKEN')
+            const endpoint = `https://api.supabase.com/v1/projects/${process.env.SUPABASE_PROJECT_ID}/database/query/read-only`
+            for (let attempt = 1; attempt <= 3; attempt++) {
+              try {
+                const response = await fetch(endpoint, {
+                  method: 'POST',
+                  headers: {
+                    Authorization: `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                  },
+                  body: JSON.stringify({ query: 'SELECT 1 AS keep_alive;' }),
+                  signal: AbortSignal.timeout(30000),
+                })
+                await response.body?.cancel()
+                if (response.ok) {
+                  core.info('Supabase database query succeeded.')
+                  return
+                }
+                if (response.status === 401) {
+                  throw new Error('Supabase token is invalid or expired. Replace SUPABASE_ACCESS_TOKEN in GitHub Actions secrets.')
+                }
+                if (response.status === 403) {
+                  throw new Error('Supabase token requires Database: Read only permission for this project.')
+                }
+                if (response.status !== 429 && response.status < 500) {
+                  throw new Error(`Supabase query failed: HTTP ${response.status}`)
+                }
+                if (attempt === 3) throw new Error(`Supabase query failed: HTTP ${response.status}`)
+                core.warning(`Supabase returned HTTP ${response.status}; retrying.`)
+              } catch (error) {
+                if (attempt === 3 || !['TimeoutError', 'TypeError'].includes(error.name)) throw error
+                core.warning('Supabase request failed or timed out; retrying.')
+              }
+              await new Promise(resolve => setTimeout(resolve, 10000))
+            }

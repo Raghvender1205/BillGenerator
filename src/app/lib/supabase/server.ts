@@ -1,18 +1,21 @@
 import 'server-only'
 import { createServerClient } from '@supabase/ssr'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { cache } from 'react'
 import { redirect } from 'next/navigation'
 import { authConfigured, supabaseConfig } from './config'
 import type { Database } from './database.types'
+import { boundedFetch, optionalAuth } from './availability'
 
-export async function createClient() {
+export async function createClient(signal?: AbortSignal) {
   const store = await cookies()
   const { url, key } = supabaseConfig()
   return createServerClient<Database>(url, key, {
+    global: { fetch: boundedFetch(signal) },
     cookies: {
       getAll: () => store.getAll(),
       setAll: (values) => {
+        if (signal?.aborted) return
         try {
           values.forEach(({ name, value, options }) =>
             store.set(name, value, options),
@@ -26,12 +29,15 @@ export async function createClient() {
 }
 export const currentUser = cache(async () => {
   if (!authConfigured()) return null
-  const supabase = await createClient()
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser()
-  return error ? null : user
+  if ((await headers()).get('x-rentflow-guest') === '1') return null
+  return optionalAuth(async (signal) => {
+    const supabase = await createClient(signal)
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser()
+    return error ? null : user
+  })
 })
 export async function requireUser() {
   const user = await currentUser()

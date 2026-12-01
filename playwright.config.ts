@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 export default defineConfig({
   testDir: './tests',
+  testIgnore: 'supabase-outage.spec.ts',
   fullyParallel: true,
   timeout: 60000,
   expect: { timeout: 15000 },
