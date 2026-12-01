@@ -28,8 +28,11 @@ export async function createClient(signal?: AbortSignal) {
   })
 }
 export const currentUser = cache(async () => {
+  // Keep account-aware pages dynamic even when build-time auth settings are
+  // absent. Deployments and outage tests can provide them only at runtime.
+  const requestHeaders = await headers()
   if (!authConfigured()) return null
-  if ((await headers()).get('x-rentflow-guest') === '1') return null
+  if (requestHeaders.get('x-rentflow-guest') === '1') return null
   return optionalAuth(async (signal) => {
     const supabase = await createClient(signal)
     const {
