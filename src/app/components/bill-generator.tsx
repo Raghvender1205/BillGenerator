@@ -728,10 +728,12 @@ export default function BillGenerator({ userId }: { userId?: string }) {
                 ) : null}
                 <ChargePresets
                   rates={chargeRates.rates}
+                  items={invoice.items}
                   loading={chargeRates.loading}
                   error={chargeRates.error}
                   refresh={chargeRates.refresh}
                   onAdd={addCalculatedCharge}
+                  onAddCustom={() => addItem('regular')}
                   signedIn={Boolean(userId)}
                 >
                   <button

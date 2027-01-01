@@ -43,9 +43,25 @@ test('compact charges keep quantities, totals, overrides and reordering together
     .getByRole('button', { name: 'Add Electricity', exact: true })
     .click()
   await page.getByLabel('Quantity for Electricity', { exact: true }).fill('120')
+  const addElectricity = page.getByRole('button', {
+    name: 'Add Electricity',
+    exact: true,
+  })
+  await expect(addElectricity).toHaveCount(0)
   await page
     .getByRole('button', { name: 'Add Maintenance', exact: true })
     .click()
+  const addCharge = page.getByRole('button', {
+    name: 'Add charge',
+    exact: true,
+  })
+  await expect(addCharge).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Add discount', exact: true }),
+  ).toBeVisible()
+  await addCharge.click()
+  await expect(page.getByLabel('Charge 4 description')).toBeFocused()
+  await page.getByRole('button', { name: 'Remove item 4', exact: true }).click()
   const power = page
     .locator('.line-items')
     .getByRole('region', { name: 'Electricity charge details', exact: true })
@@ -146,5 +162,6 @@ test('compact charges keep quantities, totals, overrides and reordering together
     .getByRole('button', { name: 'Remove Electricity', exact: true })
     .click()
   await expect(power).toHaveCount(0)
+  await expect(addElectricity).toBeVisible()
   await expect(page.locator('.editor-total strong')).toHaveText('₹10,500.00')
 })

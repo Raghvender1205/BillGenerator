@@ -3,26 +3,41 @@ import Link from 'next/link'
 import { Plus, Settings2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { ChargeRate, ChargeRateInput } from '../lib/charge-rates'
+import type { LineItem } from '../lib/invoice'
 
 export default function ChargePresets({
   rates,
+  items,
   loading,
   error,
   refresh,
   onAdd,
+  onAddCustom,
   signedIn,
   children,
 }: {
   rates: ChargeRate[]
+  items: LineItem[]
   loading: boolean
   error: string
   refresh: () => void
   onAdd: (rate: ChargeRateInput & { id?: string }) => void
+  onAddCustom: () => void
   signedIn: boolean
   children: ReactNode
 }) {
   if (!signedIn) return children
   const selected = rates.filter((rate) => rate.enabled)
+  const available = selected.filter(
+    (rate) =>
+      !items.some(
+        (item) =>
+          item.type === 'regular' &&
+          (item.chargeId
+            ? item.chargeId === rate.id
+            : item.title.trim().toLowerCase() === rate.name.toLowerCase()),
+      ),
+  )
   return (
     <div className="charge-shortcuts">
       {loading ? (
@@ -36,9 +51,9 @@ export default function ChargePresets({
             Retry loading charges
           </button>
         </>
-      ) : selected.length ? (
+      ) : available.length ? (
         <>
-          {selected.map((charge) => (
+          {available.map((charge) => (
             <button
               key={charge.id}
               type="button"
@@ -51,6 +66,10 @@ export default function ChargePresets({
             </button>
           ))}
         </>
+      ) : selected.length ? (
+        <button type="button" className="text-button" onClick={onAddCustom}>
+          <Plus size={15} aria-hidden="true" /> Add charge
+        </button>
       ) : (
         <p>
           Rent is ready.{' '}
